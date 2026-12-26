@@ -520,3 +520,294 @@ body {
     transition: opacity 0.3s ease;
 }
 
+/*********************************
+  SMAM ADMINISTRATIVE DASHBOARD
+**********************************/
+
+/* Main dashboard container */
+
+.screen1-theme .screen-content-scroll {
+    margin-top: 180px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.admin-dashboard {
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+    box-sizing: border-box;
+}
+
+/* Three summary cards */
+
+.dashboard-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    width: 100%;
+    margin-bottom: 24px;
+}
+
+.dashboard-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    min-width: 0;
+    min-height: 190px;
+    padding: 24px;
+    box-sizing: border-box;
+}
+
+.dashboard-card h3 {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 52px;
+    margin: 0 0 12px;
+    font-size: 20px;
+}
+
+.dashboard-number {
+    font-size: 54px;
+    font-weight: 800;
+    line-height: 1.1;
+    color: #245c02;
+    margin: 8px 0 14px;
+}
+
+.dashboard-card p {
+    margin: 0;
+    font-size: 15px;
+    color: #555;
+    line-height: 1.4;
+}
+
+/* Search card */
+
+.dashboard-search {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    margin-top: 12px;
+    grid-column: 1 / -1
+}
+
+.dashboard-search h3 {
+    margin-top: 0;
+    font-size: 22px;
+}
+
+/* Search form */
+
+.dashboard-search-form {
+    display: block;
+    width: 100%;
+}
+
+.dashboard-search-fields {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px;
+    width: 100%;
+    margin: 24px 0;
+}
+
+.dashboard-search-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.dashboard-search-field label {
+    font-weight: 600;
+    font-size: 16px;
+}
+
+.dashboard-search-field input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border: 1px solid #aaa;
+    border-radius: 6px;
+    font-size: 16px;
+}
+
+/* Centered search button */
+
+.dashboard-search-actions {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    margin: 16px 0;
+}
+
+.dashboard-search-actions .oba-button {
+    min-width: 180px;
+}
+
+/* Help text */
+
+.dashboard-help {
+    text-align: center;
+    color: #555;
+    margin-top: 18px;
+    line-height: 1.4;
+}
+
+/* Responsive layout */
+
+@media (max-width: 900px) {
+
+    .dashboard-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboard-search-fields {
+        grid-template-columns: 1fr;
+    }
+
+}
+/*********************************
+  SMAM Change History Table
+**********************************/
+
+.admin-history-section {
+    width: 100%;
+    margin-top: 20px;
+}
+
+.admin-history-section h3 {
+    margin-bottom: 12px;
+    font-size: 22px;
+    color: #003366;
+}
+
+.admin-history-scroll {
+    width: 100%;
+    max-height: calc(100vh - 350px);
+    min-height: 250px;
+    overflow: auto;
+    border-radius: 10px;
+}
+
+.admin-history-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #ffffff;
+    border-radius: 10px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+}
+
+.admin-history-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+.admin-history-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #ddd;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.admin-history-table th {
+    background: #34495e;
+    color: white;
+    font-weight: bold;
+}
+
+.admin-history-table tbody tr:nth-child(even) {
+    background: #f2f2f2;
+}
+
+.admin-history-table tbody tr:hover {
+    background: #e8f0ff;
+}
+
+.admin-history-row {
+    cursor: pointer;
+}
+
+.admin-history-row:hover,
+.admin-history-row:focus {
+    background-color: #dceaff !important;
+    outline: 2px solid #245c02;
+    outline-offset: -2px;
+}
+
+/* Screen2: reclaim unused space below header */
+
+.screen2-theme {
+    --extra-top: 100px;
+}
+/*********************************
+  Clickable Dashboard Cards
+**********************************/
+
+.dashboard-card-link {
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dashboard-card-link:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 12px rgba(0,0,0,0.18);
+}
+
+.dashboard-card-link:focus-visible {
+    outline: 3px solid #003366;
+    outline-offset: 3px;
+}
+/*********************************
+  SMAM Administrative Warnings
+**********************************/
+
+.admin-warning-card {
+    background-color: #fff0f0;
+    border: 2px solid #b00000;
+    margin-bottom: 20px;
+}
+
+.admin-warning-card h3 {
+    color: #900000;
+    font-size: 21px;
+    margin-bottom: 16px;
+}
+
+.admin-warning-item {
+    padding: 12px 0;
+    border-bottom: 1px solid #e0b0b0;
+}
+
+.admin-warning-item:last-of-type {
+    border-bottom: none;
+}
+
+.admin-warning-item h4 {
+    color: #900000;
+    font-size: 17px;
+    margin: 0 0 8px;
+}
+
+.admin-warning-item p {
+    line-height: 1.5;
+    margin: 8px 0;
+}
+
+.admin-warning-footer {
+    font-weight: 700;
+    color: #900000;
+    margin-top: 18px;
+}
+
+.admin-warning-resolved {
+    font-weight: 600;
+    color: #245c02;
+    margin-top: 18px;
+}

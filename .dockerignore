@@ -1,0 +1,28 @@
+# Virtual environments
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+**/__pycache__/
+*.pyc
+
+# Git
+.git/
+.gitignore
+
+# Local credentials
+.env
+.env.*
+
+# Local logs
+*.log
+
+# Backups
+*.backup.*
+
+static/style.backup.css
+
+# Editor configuration
+.vscode/
+.idea/

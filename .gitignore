@@ -19,6 +19,7 @@ __pycache__/
 # Local development artifacts
 local_dev/
 *.log
+style.backup.css
 
 # OS junk
 .DS_Store

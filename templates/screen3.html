@@ -117,7 +117,7 @@
          <!-- Admin Notes Card -->
         <div class="screen3-card">
             <h3>Student Manager Notes</h3>
-            <div class="screen3-notes">{{ record.AdminNotes | safe }}</div>
+            <div class="screen3-notes">{{ record.AdminNotes }}</div>
         </div>
 
 
@@ -126,7 +126,50 @@
 
     <!-- RIGHT COLUMN -->
     <div>
+        <!-- Administrative Warning Card -->
+{% if admin_warnings %}
 
+<div class="screen3-card admin-warning-card">
+
+    <h3>⚠ Administrative Attention Required</h3>
+
+    {% for warning in admin_warnings %}
+
+    <div class="admin-warning-item">
+
+        <h4>{{ warning.title }}</h4>
+
+        <p>{{ warning.message }}</p>
+
+        <p>
+            <strong>Required Action:</strong><br>
+            {{ warning.action }}
+        </p>
+
+    </div>
+
+    {% endfor %}
+
+    {% if not record.DeleteDone %}
+
+    <p class="admin-warning-footer">
+        Resolve the issues above before confirming deletion
+        of the old cohort enrollment.
+    </p>
+
+    {% else %}
+
+    <p class="admin-warning-resolved">
+        Administrative completion was recorded on
+        {{ record.DeleteDone }} by {{ record.Admin }}.
+        The warnings above describe the original processing results.
+    </p>
+
+    {% endif %}
+
+</div>
+
+{% endif %}
 
         <!-- Required Actions Card -->
         <div class="screen3-card">
@@ -182,9 +225,31 @@
 
 {% block footer %}
 <div class="footer-bar">
-    <a href="/admin/delete?logid={{ record.LogId }}">
-        <button class="oba-button" style="background-color:#b00000;">Confirm Deletion</button>
-    </a>
+
+    {% if record.CohortToDelete and not record.DeleteDone %}
+
+    <form method="post" action="/admin/delete">
+
+    <input
+        type="hidden"
+        name="logid"
+        value="{{ record.LogId }}"
+    >
+
+    <input
+        type="hidden"
+        name="csrf_token"
+        value="{{ csrf_token }}"
+    >
+
+        <button type="submit"
+                class="oba-button"
+                style="background-color:#b00000;">
+            Confirm Deletion
+        </button>
+    </form>
+
+    {% endif %}
 
     <a href="/admin/screen2?mode=needs_action">
         <button class="oba-button">Cancel</button>

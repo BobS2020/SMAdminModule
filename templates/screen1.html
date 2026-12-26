@@ -1,11 +1,122 @@
-<h2>Admin Search</h2>
+{% extends "base.html" %}
 
-<a href="/admin/screen2?mode=needs_action">Entries Needing Action</a><br>
-<a href="/admin/screen2?mode=quarter&qtr=Q1">Quarter Close</a><br>
+{% block theme_class %}screen1-theme{% endblock %}
 
-<form action="/admin/screen2">
-    <input type="text" name="name" placeholder="Student name">
-    <button type="submit">Search</button>
-</form>
+{% block content %}
 
-<a href="/admin/export">Download Full Changelog</a>
+<div class="admin-dashboard">
+
+    <div class="dashboard-summary">
+
+        <!-- Student Changes -->
+        <a href="/admin/screen2?dashboard_filter=recent"
+           class="card dashboard-card dashboard-card-link">
+
+            <h3>Student Changes</h3>
+
+            <div class="dashboard-number">
+                {{ counts.changes_12mo }}
+            </div>
+
+            <p>Changes recorded during the past 12 months</p>
+
+        </a>
+
+        <!-- Pending Enrollment Deletions -->
+        <a href="/admin/screen2?dashboard_filter=pending"
+           class="card dashboard-card dashboard-card-link">
+
+            <h3>Pending Enrollment Deletions</h3>
+
+            <div class="dashboard-number">
+                {{ counts.ready_for_review }}
+            </div>
+
+            <p>Old enrollments awaiting confirmation; no quarter wait recorded</p>
+
+        </a>
+
+        <!-- Waiting for Quarter Completion -->
+        <a href="/admin/screen2?dashboard_filter=waiting"
+           class="card dashboard-card dashboard-card-link">
+
+            <h3>Waiting for Quarter Completion</h3>
+
+            <div class="dashboard-number">
+                {{ counts.waiting_for_archive }}
+            </div>
+
+            <p>Old enrollments awaiting completion of a previous quarter</p>
+
+        </a>
+
+    </div> <!-- dashboard-summary -->
+
+    <div class="card dashboard-search">
+
+    <h3>Student Change History Filters</h3>
+
+    <form action="/admin/screen2" method="get"
+          class="dashboard-search-form">
+
+        <div class="dashboard-search-fields">
+
+            <div class="dashboard-search-field">
+                <label for="student-no">Student Number</label>
+                <input
+                    id="student-no"
+                    type="text"
+                    name="student_no"
+                    placeholder="Student number"
+                >
+            </div>
+
+            <div class="dashboard-search-field">
+                <label for="student-name">Student Name</label>
+                <input
+                    id="student-name"
+                    type="text"
+                    name="name"
+                    placeholder="First or last name"
+                >
+            </div>
+
+            <div class="dashboard-search-field">
+                <label for="requested-by">Requested By</label>
+                <input
+                    id="requested-by"
+                    type="text"
+                    name="requested_by"
+                    placeholder="Administrator name"
+                >
+            </div>
+
+        </div>
+
+        <div class="dashboard-search-actions">
+            <button type="submit" class="oba-button">
+                Search History
+            </button>
+        </div>
+
+    </form>
+
+    <p class="dashboard-help">
+        Combine fields to narrow your search.
+        Leave all fields blank to view the complete change history.
+    </p>
+
+</div>
+
+</div>
+
+{% endblock %}
+
+{% block footer %}
+
+<a href="/auth/logout" class="oba-button"
+   style="text-decoration: none;">
+    Sign Out
+</a>
+
+{% endblock %}

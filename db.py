@@ -219,29 +219,50 @@ def update_event_logs_with_log_id(log_id):
 
 def update_user_deletion_mysql(log_id, username):
     """
-    Correctly updates deletion fields in StudentChangeLog.
+    Record an administrator's confirmation that the
+    old cohort enrollment was manually deleted.
+
+    Updates StudentChangeLog only.
+    Returns True if a record was updated.
     """
 
     conn = None
+
     try:
         conn = _get_conn()
         cursor = conn.cursor()
 
-        # 1. Update StudentChangeLog
-        sql1 = """
+        sql = """
             UPDATE StudentChangeLog
-            SET DeleteDone = NOW(),
-                Admin = %s                
-            WHERE LogId = %s;
+            SET
+                DeleteDone = NOW(),
+                Admin = %s,
+                AdminNotes = CONCAT(
+                    IFNULL(AdminNotes, ''),
+                    %s
+                )
+            WHERE LogId = %s
+              AND DeleteDone IS NULL
+              AND CohortToDelete IS NOT NULL
+              AND TRIM(CohortToDelete) <> ''
         """
-        
-        cursor.execute(sql1, (username, log_id))
+
+        note = (
+            "<br><b>Administrative Completion:</b> "
+            f"Old cohort enrollment manually deleted in Classe365. "
+            f"Confirmed by {username}."
+        )
+
+        cursor.execute(sql, (username, note, log_id))
+
+        updated = cursor.rowcount == 1
 
         conn.commit()
-        return True
+
+        return updated
 
     except Exception as e:
-        print("MySQL deletion update error:", e)
+        fallback_log(f"MySQL deletion confirmation error: {e}")
         return False
 
     finally:
@@ -295,7 +316,14 @@ def fetchall_mysql(sql, params=None):
             conn.close()
 
 
-def get_changelog_entries(mode=None, name=None, qtr=None):
+def get_changelog_entries(
+    mode=None,
+    name=None,
+    qtr=None,
+    student_no=None,
+    requested_by=None,
+    dashboard_filter=None
+):
     """
     Returns a list of change log entries filtered by mode, name, or quarter.
     Used by Admin Screen2.
@@ -348,10 +376,47 @@ def get_changelog_entries(mode=None, name=None, qtr=None):
             sql += " AND (scl.FirstName LIKE %s OR scl.LastName LIKE %s)"
             params.extend([f"%{name}%", f"%{name}%"])
 
+        # Student number filter
+        if student_no:
+            sql += " AND scl.StudentNo = %s"
+            params.append(student_no.strip())
+
+        # Requested By filter
+        if requested_by:
+            sql += " AND scl.RequestedBy LIKE %s"
+            params.append(f"%{requested_by.strip()}%")
+
         # Quarter filter
         if qtr:
             sql += " AND (scl.QtrToClose = %s OR scl.CohortToDelete = %s)"
             params.extend([qtr, qtr])
+
+        # Dashboard filters
+        if dashboard_filter == "recent":
+            sql += """
+                AND scl.CreatedAt >= DATE_SUB(NOW(), INTERVAL 12 MONTH)
+            """
+
+        elif dashboard_filter == "pending":
+            sql += """
+                AND scl.CohortToDelete IS NOT NULL
+                AND TRIM(scl.CohortToDelete) <> ''
+                AND scl.DeleteDone IS NULL
+                AND (
+                    scl.QtrToClose IS NULL
+                    OR TRIM(scl.QtrToClose) = ''
+                )
+            """
+
+        elif dashboard_filter == "waiting":
+            sql += """
+                AND scl.CohortToDelete IS NOT NULL
+                AND TRIM(scl.CohortToDelete) <> ''
+                AND scl.DeleteDone IS NULL
+                AND scl.QtrToClose IS NOT NULL
+                AND TRIM(scl.QtrToClose) <> ''
+            """
+
 
         sql += " ORDER BY scl.LogId DESC"
 
@@ -422,4 +487,47 @@ def get_changelog_by_id(logid):
         if conn:
             conn.close()
 
+def get_dashboard_counts():
+    sql = """
+        SELECT
+            COUNT(
+                CASE
+                    WHEN CreatedAt >= DATE_SUB(NOW(), INTERVAL 12 MONTH)
+                    THEN 1
+                END
+            ) AS changes_12mo,
 
+            COUNT(
+                CASE
+                    WHEN CohortToDelete IS NOT NULL
+                     AND TRIM(CohortToDelete) <> ''
+                     AND DeleteDone IS NULL
+                     AND (QtrToClose IS NULL OR TRIM(QtrToClose) = '')
+                    THEN 1
+                END
+            ) AS ready_for_review,
+
+            COUNT(
+                CASE
+                    WHEN CohortToDelete IS NOT NULL
+                     AND TRIM(CohortToDelete) <> ''
+                     AND DeleteDone IS NULL
+                     AND QtrToClose IS NOT NULL
+                     AND TRIM(QtrToClose) <> ''
+                    THEN 1
+                END
+            ) AS waiting_for_archive
+
+        FROM StudentChangeLog
+    """
+
+    rows = fetchall_mysql(sql)
+
+    if rows:
+        return rows[0]
+
+    return {
+        "changes_12mo": 0,
+        "ready_for_review": 0,
+        "waiting_for_archive": 0
+    }

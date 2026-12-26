@@ -1,9 +1,16 @@
-from fastapi import APIRouter, Request
+import secrets
+import hmac
+from fastapi import APIRouter, Request, Form, HTTPException
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from auth import ensure_token
-from db import get_changelog_entries, get_changelog_by_id, update_user_deletion_mysql
+from db import (
+    get_changelog_entries,
+    get_changelog_by_id,
+    update_user_deletion_mysql,
+    get_dashboard_counts,
+)
 import os
 from dotenv import load_dotenv
 load_dotenv()
@@ -27,35 +34,61 @@ async def admin_home(request: Request):
 
 
 # Screen1 – Search Hub
+# Screen1 - Administrative Dashboard
 @router.get("/admin/screen1")
 async def screen1(request: Request):
 
-
     result = await ensure_token(request)
     if result:
         return result
+
+    counts = get_dashboard_counts()
+
     return templates.TemplateResponse(
         request,
         "screen1.html",
-        {"request": request}
+        {
+            "request": request,
+            "counts": counts,
+            "title_text": "Administrative Dashboard",
+            "subtitle_text": "Student Changes and Pending Administrative Actions",
+        }
     )
 
 
-
-# Screen2 – Results List
+# Screen2 - Search Results
 @router.get("/admin/screen2")
-async def screen2(request: Request, mode: str = None, name: str = None, qtr: str = None):
+async def screen2(
+    request: Request,
+    mode: str | None = None,
+    name: str | None = None,
+    qtr: str | None = None,
+    student_no: str | None = None,
+    requested_by: str | None = None,
+    dashboard_filter: str | None = None,
+):
+
     result = await ensure_token(request)
     if result:
         return result
 
-    results = get_changelog_entries(mode, name, qtr)
+    results = get_changelog_entries(
+        mode=mode,
+        name=name,
+        qtr=qtr,
+        student_no=student_no,
+        requested_by=requested_by,
+        dashboard_filter=dashboard_filter,
+    )
+
     return templates.TemplateResponse(
         request,
         "screen2.html",
-        {"request": request, "results": results}
+        {
+            "request": request,
+            "results": results,
+        }
     )
-
 
 
 # Screen3 – Review + Confirm Deletion
@@ -75,8 +108,111 @@ async def screen3(request: Request, logid: int):
         return response
 
     record = get_changelog_by_id(logid)
-    username = request.cookies.get("user_name")
-    email = request.cookies.get("user_id")
+
+    if record is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Change record not found"
+        )
+
+    # Generate a token for this administrative confirmation.
+    csrf_token = secrets.token_urlsafe(32)
+
+    request.session["csrf_token"] = csrf_token
+
+    # Build administrative warnings from the original
+    # Student Manager processing status codes.
+    admin_warnings = []
+
+    if record.get("ArchiveCode") == 2:
+        admin_warnings.append({
+            "title": "Grade Archiving Failed",
+            "message": (
+                "Student Manager reported an error while archiving "
+                "academic records."
+            ),
+            "action": (
+                "Pull the student's transcript to verify the grades exist in OBA_Archive. "
+                "If missing, research the student's score in C365 to identify what should be archived. "
+                "Use Add Archive Record or Change a Student's Score in Organizer to correct the record."
+                "There must be a correct record in the archve archive before deleting the old enrollment."
+            )
+        })
+
+    if record.get("EnrollCode") == 2:
+        admin_warnings.append({
+            "title": "Enrollment Change Failed",
+            "message": (
+                "Student Manager could not complete the enrollment change."
+            ),
+            "action": (
+                "Check the student's current enrollments in Classe365. "
+                "Add the enrollment manually in C365 or contact a super administrator. "
+                "Verify the new enrollment before deleting the old one."
+            )
+        })
+
+    if record.get("ProgramCode") == 2:
+        admin_warnings.append({
+            "title": "Program Change Failed",
+            "message": (
+                "Student Manager reported an error changing "
+                "the student's program."
+            ),
+            "action": (
+                "Check the student's program assignment in Classe365. "
+                "Correct it manually or contact a super administrator before "
+                "confirming completion."
+            )
+        })
+
+    if record.get("WorkshopCode") == 2:
+        admin_warnings.append({
+            "title": "Workshop Enrollment Requires Review",
+            "message": (
+                "Student Manager found workshop enrollment associated "
+                "with the student's old cohort."
+            ),
+            "action": (
+                "Review the student's current workshop enrollments in Classe365. "
+                "Deleting the old enrollment will remove the workshop enrollment. "
+                "Re-enroll the student in the workshop after deleting the old cohort enrollment. "
+                
+            )
+        })
+
+    if record.get("WorkshopCode") == 3:
+        admin_warnings.append({
+            "title": "Incomplete Workshops",
+            "message": (
+                "Student Manager identified incomplete workshops."
+            ),
+            "action": (
+                "The student needs to complete the workshop before deleting the enrollment. "
+                "Pull a transcript and confirm that the workshop score is recorded "
+                "before deleting the old cohort enrollment."
+            )
+        })
+
+    if record.get("DeleteCode") == 3:
+             admin_warnings.append({
+                 "title": "Incomplete Quarter Scores",
+                 "message": (
+                     "Student Manager found incomplete scores for the course."
+                 ),
+                 "action": (
+                     "Wait until the quarter has been closed out and the archive updated "
+                     "before deleting the old cohort enrollment. "
+                     "Pull a transcript and confirm that the score is recorded "
+                     "before confirming deletion of this enrollment. "
+                     
+                 )
+             })   
+
+
+
+    username = request.session.get("user_name")
+    email = request.session.get("user_id")
 
     code_table = request.app.state.code_table
 
@@ -103,6 +239,7 @@ async def screen3(request: Request, logid: int):
         {
             "request": request,
             "record": record,
+            "admin_warnings": admin_warnings,
             "username": username,
             "email": email,
             "delete_msg": delete_msg,
@@ -112,29 +249,64 @@ async def screen3(request: Request, logid: int):
             "archive_msg" : archive_msg,
             "title_text" : title_text,
             "subtitle_text" : subtitle_text,
+            "csrf_token": csrf_token,
         }
     )
 
 
 from fastapi import Form
 
-@router.get("/admin/delete")
-async def screen3(request: Request, logid: int):
-    
-    # Ensure user is authenticated
+from fastapi import Form, HTTPException
+
+@router.post("/admin/delete")
+async def confirm_deletion(
+    request: Request,
+    logid: int = Form(...),
+    csrf_token: str = Form(...)
+):
+
     result = await ensure_token(request)
     if result:
         return result
 
-    # MSAL identity
-    username = request.cookies.get("user_name")
+    # Validate the form's CSRF token.
+    expected_token = request.session.get("csrf_token")
 
-    # Perform deletion update
-    update_user_deletion_mysql(logid, username)
+    if (
+        not expected_token
+        or not hmac.compare_digest(csrf_token, expected_token)
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Invalid confirmation request"
+        )
+    
+    record = get_changelog_by_id(logid)
 
-    # Redirect back to Screen2
+    if not record:
+        raise HTTPException(
+            status_code=404,
+            detail="Change record not found"
+        )
+
+    if not record["CohortToDelete"] or record["DeleteDone"]:
+        raise HTTPException(
+            status_code=409,
+            detail="No outstanding deletion for this record"
+        )
+
+    username = request.session.get("user_name")
+
+    updated = update_user_deletion_mysql(logid, username)
+
+    if not updated:
+        raise HTTPException(
+            status_code=409,
+            detail="Deletion confirmation could not be recorded"
+        )
+
     return RedirectResponse(
-        "/admin/screen4",
+        url="/admin/screen1",
         status_code=303
     )
 

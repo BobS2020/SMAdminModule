@@ -1,8 +1,132 @@
-<h2>Results</h2>
+{% extends "base.html" %}
 
-{% for r in results %}
-    <div>
-        {{ r.student_name }} — {{ r.course }}
-        <a href="/admin/screen3?logid={{ r.logid }}">Select</a>
+{% block theme_class %}screen2-theme{% endblock %}
+
+{% block content %}
+
+<section class="admin-history-section">
+
+    <h3>Student Change History</h3>
+
+    <p>
+        <strong>{{ results|length }}</strong> records found
+    </p>
+
+    {% if results %}
+
+    <div class="admin-history-scroll">
+
+        <table class="admin-history-table">
+
+            <thead>
+                <tr>
+                    <th>Log ID</th>
+                    <th>Student No</th>
+                    <th>Student Name</th>
+                    <th>Date</th>
+                    <th>Requested By</th>
+                    <th>Change From</th>
+                    <th>Change To</th>
+                    <th>Change Notes</th>
+                    <th>Admin Notes</th>
+                    <th>Add Made</th>
+                    <th>Delete Done</th>
+                    <th>Old Cohort</th>
+                    <th>Quarter to Close</th>
+                    
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for row in results %}
+
+                <tr class="admin-history-row"
+                    tabindex="0"
+                    role="link"
+                    aria-label="View details for {{ row.FirstName }} {{ row.LastName }}, log {{ row.LogId }}"
+                    data-url="/admin/screen3?logid={{ row.LogId }}">
+                    <td>{{ row.LogId }}</td>
+
+                    <td>{{ row.StudentNo }}</td>
+
+                    <td>
+                        {{ row.FirstName }}
+                        {{ row.LastName }}
+                    </td>
+
+                    <td>{{ row.Date }}</td>
+
+                    <td>{{ row.RequestedBy }}</td>
+
+                    <td>{{ row.ChangeFrom }}</td>
+
+                    <td>{{ row.ChangeTo }}</td>
+
+                    <td title="{{ row.ChangeNotes or '' }}">
+                        {{ (row.ChangeNotes or '')[:50] }}
+                        {% if (row.ChangeNotes or '')|length > 50 %}…{% endif %}
+                    </td>
+
+                    <td title="{{ row.AdminNotes or '' }}">
+                        {{ (row.AdminNotes or '')[:50] }}
+                        {% if (row.AdminNotes or '')|length > 50 %}…{% endif %}
+                    </td>
+
+                    <td>{{ row.AddMade or '' }}</td>
+
+                    <td>{{ row.DeleteDone or '' }}</td>
+
+                    <td>{{ row.CohortToDelete or '' }}</td>
+
+                    <td>{{ row.QtrToClose or '' }}</td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
     </div>
-{% endfor %}
+
+    {% else %}
+
+    <p>No matching student changes found.</p>
+
+    {% endif %}
+
+</section>
+
+<script>
+document.querySelectorAll(".admin-history-row").forEach(row => {
+
+    function openDetails() {
+        window.location.href = row.dataset.url;
+    }
+
+    row.addEventListener("click", openDetails);
+
+    row.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            openDetails();
+        }
+    });
+
+});
+</script>
+
+{% endblock %}
+
+
+{% block footer %}
+
+<a href="/admin/screen1">
+    <button type="button" class="oba-button">
+        Back to Dashboard
+    </button>
+</a>
+
+{% endblock %}
