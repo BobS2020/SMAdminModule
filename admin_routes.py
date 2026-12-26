@@ -102,10 +102,10 @@ async def screen3(request: Request, logid: int):
     result = await ensure_token(request)
 
     if result:
-        # User is NOT authenticated → redirect to MSAL
-        response = RedirectResponse(url="/auth/start")
-        response.set_cookie("post_auth_redirect", original_url)
-        return response
+        request.session["post_auth_redirect"] = (
+            f"/admin/screen3?logid={logid}"
+        )
+        return result
 
     record = get_changelog_by_id(logid)
 

@@ -95,7 +95,17 @@ async def auth_callback(request: Request):
     user_email = claims.get("preferred_username", "")
     user_name = claims.get("name", user_email)
 
-    # Establish a signed application session.
+    # Preserve the requested destination before clearing
+    # the temporary authentication session.
+    redirect_target = request.session.pop(
+        "post_auth_redirect",
+        "/admin/screen1"
+    )
+
+    # Only allow a local Screen3 destination.
+    if not redirect_target.startswith("/admin/screen3?logid="):
+        redirect_target = "/admin/screen1"
+
     request.session.clear()
 
     request.session["authenticated"] = True
@@ -104,7 +114,7 @@ async def auth_callback(request: Request):
     request.session["user_oid"] = claims["oid"]
 
     response = RedirectResponse(
-        url="/admin/screen1",
+        url=redirect_target,
         status_code=303,
     )
 
